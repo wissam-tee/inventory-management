@@ -38,6 +38,24 @@ export const api = {
     return response.data
   },
 
+  async getRestockingRecommendations(filters = {}) {
+    // Restocking only filters by warehouse/category (demand has no time/status dimension)
+    const params = new URLSearchParams()
+    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
+    if (filters.category && filters.category !== 'all') params.append('category', filters.category)
+
+    const response = await axios.get(`${API_BASE_URL}/restocking/recommendations?${params.toString()}`)
+    return response.data
+  },
+
+  // Submit a restocking order. Only { sku, quantity } per item is sent — the
+  // server re-derives price/quantity from the demand forecast, so this payload
+  // deliberately omits prices.
+  async createOrder(orderData) {
+    const response = await axios.post(`${API_BASE_URL}/orders`, orderData)
+    return response.data
+  },
+
   async getBacklog() {
     const response = await axios.get(`${API_BASE_URL}/backlog`)
     return response.data
