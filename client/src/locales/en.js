@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -106,6 +107,8 @@ export default {
     title: 'Orders',
     description: 'View and manage customer orders',
     allOrders: 'All Orders',
+    submittedOrders: 'Submitted Orders',
+    submittedCount: 'Submitted',
     totalOrders: 'Total Orders',
     totalRevenue: 'Total Revenue',
     avgOrderValue: 'Avg Order Value',
@@ -125,8 +128,37 @@ export default {
       totalValue: 'Total Value',
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
-      actualDelivery: 'Actual Delivery'
+      actualDelivery: 'Actual Delivery',
+      leadTime: 'Delivery Lead Time'
     }
+  },
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and restock items based on the demand forecast',
+    budget: 'Available Budget',
+    budgetHelp: 'Drag to set how much you can spend; recommendations auto-fill to fit',
+    recommendations: 'Recommended Items',
+    noRecommendations: 'No items currently need restocking',
+    selected: 'Selected',
+    totalCost: 'Total Cost',
+    remaining: 'Remaining',
+    overBudget: 'Selection exceeds your budget',
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    orderPlaced: 'Order placed successfully',
+    orderSummary: 'Order {orderNumber} for {total} — expected {date}',
+    viewInOrders: 'View it under Orders → Submitted Orders',
+    itemsSelected: '{count} of {total} items selected',
+    table: {
+      product: 'Product',
+      sku: 'SKU',
+      trend: 'Trend',
+      demand: 'Demand (Now → Forecast)',
+      recommendedQty: 'Recommended Qty',
+      unitCost: 'Unit Cost',
+      lineCost: 'Line Cost'
+    },
+    leadTimeDays: '{days} days'
   },
 
   // Finance/Spending
@@ -204,6 +236,7 @@ export default {
     shipped: 'Shipped',
     processing: 'Processing',
     backordered: 'Backordered',
+    submitted: 'Submitted',
     inStock: 'In Stock',
     lowStock: 'Low Stock',
     adequate: 'Adequate'

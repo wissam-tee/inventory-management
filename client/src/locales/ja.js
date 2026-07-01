@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '再発注',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -106,6 +107,8 @@ export default {
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
+    submittedOrders: '発注済み注文',
+    submittedCount: '発注済み',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
     avgOrderValue: '平均注文額',
@@ -125,8 +128,37 @@ export default {
       totalValue: '合計金額',
       status: 'ステータス',
       expectedDelivery: '予定配達日',
-      actualDelivery: '実際の配達日'
+      actualDelivery: '実際の配達日',
+      leadTime: '配達リードタイム'
     }
+  },
+  restocking: {
+    title: '再発注',
+    description: '予算を設定し、需要予測に基づいて再発注します',
+    budget: '利用可能予算',
+    budgetHelp: 'ドラッグして予算を設定すると、推奨品目が予算内で自動選択されます',
+    recommendations: '推奨品目',
+    noRecommendations: '現在、再発注が必要な品目はありません',
+    selected: '選択中',
+    totalCost: '合計コスト',
+    remaining: '残り',
+    overBudget: '選択が予算を超えています',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: '発注が完了しました',
+    orderSummary: '注文 {orderNumber}（{total}）— 予定配達日 {date}',
+    viewInOrders: '「注文 → 発注済み注文」で確認できます',
+    itemsSelected: '{total}件中{count}件を選択',
+    table: {
+      product: '製品',
+      sku: 'SKU',
+      trend: '傾向',
+      demand: '需要（現在 → 予測）',
+      recommendedQty: '推奨数量',
+      unitCost: '単価',
+      lineCost: '小計'
+    },
+    leadTimeDays: '{days}日'
   },
 
   // Finance/Spending
@@ -204,6 +236,7 @@ export default {
     shipped: '出荷済み',
     processing: '処理中',
     backordered: 'バックオーダー',
+    submitted: '発注済み',
     inStock: '在庫あり',
     lowStock: '在庫僅少',
     adequate: '適量'

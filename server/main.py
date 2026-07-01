@@ -1,8 +1,12 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
+from datetime import datetime, timedelta
 from pydantic import BaseModel
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+
+# Restocking orders quote a fixed supplier lead time (see POST /api/orders)
+RESTOCK_LEAD_TIME_DAYS = 14
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -89,6 +93,31 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    unit_cost: float
+    warehouse: str
+    category: str
+
+class RestockRecommendation(BaseModel):
+    id: str
+    item_sku: str
+    item_name: str
+    current_demand: int
+    forecasted_demand: int
+    trend: str
+    unit_cost: float
+    recommended_qty: int
+    estimated_cost: float
+    warehouse: str
+    category: str
+
+# The client only sends what it wants ordered; price/quantity are re-derived
+# server-side from the demand forecast so client totals can't be spoofed.
+class OrderLineItemRequest(BaseModel):
+    sku: str
+    quantity: int
+
+class CreateOrderRequest(BaseModel):
+    items: List[OrderLineItemRequest]
 
 class BacklogItem(BaseModel):
     id: str
@@ -165,6 +194,91 @@ def get_order(order_id: str):
 def get_demand_forecasts():
     """Get demand forecasts"""
     return demand_forecasts
+
+def _recommended_qty(forecast: dict) -> int:
+    """Restock quantity = the demand gap (forecasted minus current), floored at 0.
+    Items forecast to shrink (e.g. decreasing trend) yield 0 and are not restocked."""
+    return max(0, forecast["forecasted_demand"] - forecast["current_demand"])
+
+@app.get("/api/restocking/recommendations", response_model=List[RestockRecommendation])
+def get_restocking_recommendations(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None
+):
+    """Recommend items to restock, derived from the demand forecast.
+    Optional warehouse/category filters mirror the global FilterBar (reusing the
+    shared apply_filters helper). Only items with a positive demand gap are
+    returned; the frontend applies the user's budget to auto-select a subset."""
+    filtered = apply_filters(demand_forecasts, warehouse, category)
+    recommendations = []
+    for f in filtered:
+        qty = _recommended_qty(f)
+        if qty <= 0:
+            continue
+        recommendations.append({
+            "id": f["id"],
+            "item_sku": f["item_sku"],
+            "item_name": f["item_name"],
+            "current_demand": f["current_demand"],
+            "forecasted_demand": f["forecasted_demand"],
+            "trend": f["trend"],
+            "unit_cost": f["unit_cost"],
+            "recommended_qty": qty,
+            "estimated_cost": round(qty * f["unit_cost"], 2),
+            "warehouse": f["warehouse"],
+            "category": f["category"],
+        })
+    return recommendations
+
+@app.post("/api/orders", response_model=Order)
+def create_order(request: CreateOrderRequest):
+    """Submit a restocking order. Price and max quantity are resolved server-side
+    from the demand forecast by SKU (client-supplied prices are never trusted), so
+    the order total reflects real costs regardless of what the client claims."""
+    forecast_by_sku = {f["item_sku"]: f for f in demand_forecasts}
+
+    line_items = []
+    for item in request.items:
+        forecast = forecast_by_sku.get(item.sku)
+        if forecast is None:
+            raise HTTPException(status_code=400, detail=f"Unknown restock SKU: {item.sku}")
+        # Clamp to the recommended quantity so a client can't inflate the order.
+        max_qty = _recommended_qty(forecast)
+        qty = max(0, min(item.quantity, max_qty))
+        if qty == 0:
+            continue
+        line_items.append({
+            "sku": forecast["item_sku"],
+            "name": forecast["item_name"],
+            "quantity": qty,
+            "unit_price": forecast["unit_cost"],  # authoritative, server-side price
+        })
+
+    if not line_items:
+        raise HTTPException(status_code=400, detail="No valid items to order")
+
+    # Sequential order number continuing the existing ORD-2025-#### series.
+    next_id = max((int(o["id"]) for o in orders), default=0) + 1
+    now = datetime.now()
+    total_value = round(sum(li["quantity"] * li["unit_price"] for li in line_items), 2)
+
+    new_order = {
+        "id": str(next_id),
+        "order_number": f"ORD-2025-{next_id:04d}",
+        "customer": "Internal Restock",
+        "items": line_items,
+        "status": "Submitted",  # marks it for the Orders tab's Submitted section
+        "order_date": now.isoformat(timespec="seconds"),
+        "expected_delivery": (now + timedelta(days=RESTOCK_LEAD_TIME_DAYS)).isoformat(timespec="seconds"),
+        "total_value": total_value,
+        "actual_delivery": None,
+        "warehouse": None,
+        "category": "Restocking",
+    }
+    # In-memory only: appended to the shared list, so it shows up in GET /api/orders
+    # for the rest of the session but resets on restart (matches existing mock-data model).
+    orders.append(new_order)
+    return new_order
 
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():
